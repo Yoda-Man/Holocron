@@ -82,7 +82,7 @@ The `rewrite-jsx-paths` plugin SHALL change `.jsx` followed by `"`, `'`, a backt
 
 #### Scenario: Other platforms
 - **WHEN** CI runs
-- **THEN** `test-macos` and `test-windows` run `npm run test:unit`, and `benchmark` runs `bench:layout:json` after `validate`
+- **THEN** `test-macos` and `test-windows` download the engine `validate` built and run `npm run test:unit`, and `benchmark` runs `bench:layout:json` after `validate`
 
 #### Scenario: Audit is advisory
 - **WHEN** `npm audit --audit-level=moderate` finds issues
@@ -104,6 +104,10 @@ The `rewrite-jsx-paths` plugin SHALL change `.jsx` followed by `"`, `'`, a backt
 
 #### Scenario: Engine never run
 - **WHEN** `ci.yml` stops running `npm run test:wasm`
+- **THEN** the unit test fails
+
+#### Scenario: Job without the engine
+- **WHEN** a job runs the unit tests without building or downloading the engine first
 - **THEN** the unit test fails
 
 ### Requirement: Build entries

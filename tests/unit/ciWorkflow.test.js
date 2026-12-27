@@ -122,13 +122,18 @@ describe('CI still compiles the WASM engine', () => {
         expect(build).toBeGreaterThanOrEqual(0);
     });
 
-    it('runs the build before the tests that depend on it', () => {
+    it('every job that runs the unit tests has the compiled engine first', () => {
+        // The macOS and Windows jobs had no engine, so they failed on every push.
         expect(ci).not.toBeNull();
-        const steps = ((ci && ci.jobs.validate.steps) || []).map((s) => JSON.stringify(s));
-        const build = steps.findIndex((s) => s.includes('build:wasm'));
-        const tests = steps.findIndex((s) => s.includes('test:unit'));
-        expect(build).toBeGreaterThanOrEqual(0);
-        expect(tests).toBeGreaterThan(build);
+        const testing = Object.entries(ci.jobs).filter(([, job]) => job.steps.some((s) => (s.run || '').includes('test:unit')));
+        expect(testing.map(([name]) => name)).toEqual(['validate', 'test-macos', 'test-windows']);
+        for (const [, job] of testing) {
+            const tests = job.steps.findIndex((s) => (s.run || '').includes('test:unit'));
+            const engine = job.steps.findIndex((s) => (s.run || '').includes('build:wasm')
+                || (job.needs?.includes('validate') && s.uses?.startsWith('actions/download-artifact') && s.with.name === 'plugin-build'));
+            expect(engine).toBeGreaterThanOrEqual(0);
+            expect(tests).toBeGreaterThan(engine);
+        }
     });
 });
 
