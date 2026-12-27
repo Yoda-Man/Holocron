@@ -13,8 +13,6 @@
 [![CI](https://github.com/Yoda-Man/Holocron/actions/workflows/ci.yml/badge.svg)](https://github.com/Yoda-Man/Holocron/actions/workflows/ci.yml)
 [![Release](https://github.com/Yoda-Man/Holocron/actions/workflows/release.yml/badge.svg)](https://github.com/Yoda-Man/Holocron/actions/workflows/release.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
-[![Tests](https://img.shields.io/badge/tests-230%20passing-brightgreen)](#testing)
 [![YodaMan](https://img.shields.io/badge/YodaMan-%E2%89%A50.3.8-7c3aed)](https://yodaman.dev)
 
 **Turn your codebase into an explorable 3D VR constellation.** Holocron VR transforms YodaMan's Graphify knowledge graphs into a navigable 3D universe where every file is a glowing sphere, every dependency is a connecting line, and you can fly through it all with mouse, keyboard, or a Meta Quest headset.
@@ -65,13 +63,12 @@
 - Audited: `vr_ask_agent` logged with nodeId and taskId
 
 ### 🔍 Smart Filtering
-- **Dependencies are hidden by default, and you can still show them.** The
-  third-party filter now covers `node_modules`, `vendor`, `third_party`,
+- **Hide dependencies with one toggle.** Filters start off. The
+  third-party filter covers `node_modules`, `vendor`, `third_party`,
   `graphify-out`, build output and language caches — previously only the first
   two. Graphify indexes those trees, and on one real workspace they were the
   highest-centrality nodes: the brightest stars in the view were other people's
-  code. Matching is per path segment, so `src/buildTools/` stays. Toggle
-  **Show third-party code** to bring them back.
+  code. Matching is per path segment, so `src/buildTools/` stays.
 - Hide test files
 - Show only files changed in the last 30 days
 - Filter by language (Dart, TypeScript, JavaScript, Python, JSON, YAML)
@@ -149,9 +146,6 @@ git clone https://github.com/Yoda-Man/Holocron.git ~/.yodaman/plugins/holocron-v
 |---|---|
 | **[User Manual](USER_MANUAL.md)** | Complete end-user guide: installation, desktop/VR tutorials, voice commands, visual legend, troubleshooting, privacy FAQ |
 | **[Plugin Manifest](plugin.json)** | Machine-readable plugin metadata (name, version, permissions) |
-| **[Testing Spec](docs/08-Testing-Spec.md)** | Test matrix, benchmark methodology, privacy validation |
-| **[API Reference](docs/05-YodaMan-Integration.md)** | YodaMan Plugin API integration points |
-| **[Architecture Docs](docs/02-TSD.md)** | System architecture, data models, layout algorithm specification |
 
 ---
 
@@ -172,8 +166,8 @@ git clone https://github.com/Yoda-Man/Holocron.git ~/.yodaman/plugins/holocron-v
 └─────────────────────────────────────────────────────┘
 ```
 
-- **No code, no file contents, no metadata** is ever sent to any external server
-- **Voice commands** are processed locally by the Web Speech API; audio is never captured or transmitted
+- **No code, no file contents, no metadata** is ever sent to any external server by Holocron
+- **Voice commands** use the browser's own speech recognition. Holocron never records or stores audio, but some browsers, Chrome among them, send it to their maker's server to turn it into text. Leave voice off to avoid that
 - **Audit logs** stay in `~/.yodaman/audit-log.jsonl` — never leave your machine
 - **Network requests** only go to `localhost:3090` (YodaMan's local backend) — zero external domains
 - **No telemetry, no analytics, no tracking**
@@ -219,15 +213,14 @@ holocron-vr/
 │   ├── bench-fps.js          ← FPS stability (60s Playwright session, P10 metric)
 │   ├── bench-memory.js       ← Memory leak detection (10-cycle open/close, <20 MB)
 │   └── test-wasm.mjs         ← WASM export verification (40-test suite)
-├── tests/                    ← 353 automated tests (CI-gated)
-│   ├── unit/                 ← 289 Jest tests (layout, voice, LOD, graph processor)
+├── tests/                    ← 358 automated tests (CI runs the unit tests)
+│   ├── unit/                 ← 294 Jest tests (layout, voice, LOD, graph processor)
 │   ├── integration/          ← 57 Playwright tests (API, lifecycle, WASM)
 │   └── privacy/              ← 7 Playwright tests (network isolation, audit, transcripts)
 ├── .github/workflows/        ← CI/CD (push + tag)
 │   ├── ci.yml                ← Validate on every push
 │   └── release.yml           ← Package + release on tag
-├── USER_MANUAL.md            ← 702-line user manual
-├── store.json                ← Plugin Registry metadata
+├── USER_MANUAL.md            ← 694-line user manual
 └── README.md                 ← You are here
 ```
 
@@ -251,7 +244,7 @@ npm run build
 npm run dev
 
 # Run tests
-npm run test:unit              # 289 unit tests (Jest)
+npm run test:unit              # 294 unit tests (Jest)
 npm run test:int               # 57 integration tests (Playwright, headless)
 npm run test:int:headed        # Integration tests (visible browser)
 
@@ -276,7 +269,7 @@ npm run test:int:debug         # Integration tests with PWDEBUG inspector
 ```
 
 The test suite includes:
-- **289 unit tests** — Layout algorithm, voice parser, LOD tiers, graph processing
+- **294 unit tests** — Layout algorithm, voice parser, LOD tiers, graph processing
 - **57 integration tests** — Graphify API endpoints, plugin lifecycle, WASM loading
 - **7 privacy validation tests** — Network isolation, audit log content, voice transcript protection
 

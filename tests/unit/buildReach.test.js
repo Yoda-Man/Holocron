@@ -41,3 +41,10 @@ test('every frontend and backend module is reached by a build entry or ships as 
     .filter((f) => /\.(m?js|jsx)$/.test(f)).map((f) => `${dir}/${f}`));
   expect(modules.filter((m) => !shipped.has(m))).toEqual([]);
 });
+
+test('every runtime package is imported by a shipped file', () => {
+  const { dependencies } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const source = ['main.js', ...['frontend', 'backend'].flatMap((dir) => readdirSync(join(root, dir))
+    .filter((f) => /\.jsx?$/.test(f)).map((f) => `${dir}/${f}`))].map((f) => readFileSync(join(root, f), 'utf8')).join('\n');
+  expect(Object.keys(dependencies).filter((name) => !new RegExp(`from ['"]${name}['"/]`).test(source))).toEqual([]);
+});

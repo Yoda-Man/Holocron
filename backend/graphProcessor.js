@@ -153,7 +153,7 @@ function normalizeNodes(apiNodes) {
         language: '',
         size: 0,
         importance: 0,
-        changeFrequency: 0,
+        changeFrequency: null,
         recentlyChanged: false,
         clusterId: 'root',
         position: { x: 0, y: 0, z: 0 },

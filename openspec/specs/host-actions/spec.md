@@ -46,7 +46,7 @@ Host actions are the things a user can do with a selected node through YodaMan's
 - **THEN** it toasts `Could not save view: camera not available` and returns null
 
 ### Requirement: Recent and restored views
-`loadRecentViews` SHALL GET `/api/agent/tasks`, keep tasks whose title starts with `[VR View]` and that carry a camera position, sort them newest first and cache them for 30 seconds. `restoreView` SHALL apply the saved camera through `viewer.restoreCamera`.
+`loadRecentViews` SHALL GET `/api/agent/tasks`, keep tasks whose title starts with `[VR View]` and that carry a camera position, sort them newest first and cache them for 30 seconds. `restoreView` SHALL apply the saved camera through `viewer.restoreCamera`, then select the saved node and fly to it when there is one.
 
 #### Scenario: Incomplete view
 - **WHEN** a saved view lacks a camera quaternion

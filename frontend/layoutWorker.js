@@ -10,7 +10,6 @@
  * Main → Worker:
  *   { type: "layout",   nodes: GraphNode[], edges: GraphEdge[], config: object }
  *   { type: "refine",   maxIterations: number }
- *   { type: "abort" }
  *
  * Worker → Main:
  *   { type: "ready" }
@@ -54,9 +53,6 @@ let currentNodeCount = 0;
 let currentEdgeCount = 0;
 /** Dense integer cluster id per node; see clusterIndex.js. */
 let currentClusterIds = new Int32Array(0);
-
-/** Abort flag — set by "abort" message. */
-let abortRequested = false;
 
 /** Performance timestamps. */
 let layoutStartTime = 0;
@@ -122,7 +118,7 @@ async function loadWasmModule() {
  *   5. Run compute_layout()
  *   6. Read output positions via get_positions_ptr() (zero-copy)
  *   7. Transfer positions back to main thread (Transferable)
- *   8. Keep WASM memory for refinement (freed by the next init_graph or abort)
+ *   8. Keep WASM memory for refinement (freed by the next init_graph)
  *
  * @param {object} config — Algorithm parameters
  * @returns {object} { positions: Float32Array, nodeCount: number, layoutTimeMs: number }
@@ -221,7 +217,7 @@ function runWasmLayout(config) {
   const t1 = performance.now();
 
   // Engine memory stays allocated so `refine` can keep moving these nodes.
-  // init_graph frees it before the next layout, and abort frees it.
+  // init_graph frees it before the next layout.
   return { positions, nodeCount: count, layoutTimeMs: t1 - t0 };
 }
 
@@ -483,7 +479,6 @@ function runJsLayout(config, onProgress) {
  * @param {object} data — { nodes: GraphNode[], edges: GraphEdge[], config: object }
  */
 function handleLayoutMessage(data) {
-  abortRequested = false;
   currentNodes = data.nodes ?? [];
   currentNodeCount = currentNodes.length;
   currentClusterIds = clusterIndices(currentNodes);
@@ -543,8 +538,6 @@ function handleLayoutMessage(data) {
       result.engine = 'js';
     }
 
-    if (abortRequested) return;
-
     // ── Send result back to main thread (Transferable) ─────────────
     const layoutTimeMs = performance.now() - layoutStartTime;
     const posBuffer = result.positions.buffer;
@@ -567,8 +560,6 @@ function handleLayoutMessage(data) {
       `${layoutTimeMs.toFixed(1)} ms (${result.engine})`
     );
   } catch (err) {
-    if (abortRequested) return;
-
     // ── WASM failed — attempt JS fallback ──────────────────────────
     const wasmError = err.message;
 
@@ -598,9 +589,7 @@ function handleLayoutMessage(data) {
         });
         result.engine = 'js';
 
-        if (abortRequested) return;
-
-        const layoutTimeMs = performance.now() - layoutStartTime;
+            const layoutTimeMs = performance.now() - layoutStartTime;
         self.postMessage(
           {
             type: 'result',
@@ -702,14 +691,6 @@ self.onmessage = async function (event) {
 
     case 'refine':
       handleRefineMessage(data);
-      break;
-
-    case 'abort':
-      abortRequested = true;
-      // Free WASM memory if allocated
-      if (Module && typeof Module.free_memory === 'function') {
-        try { Module.free_memory(); } catch { /* ignore */ }
-      }
       break;
 
     default:

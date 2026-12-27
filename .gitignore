@@ -16,3 +16,7 @@ coverage/
 frontend/layout_engine.mjs
 frontend/layout_engine.wasm
 frontend/layout_engine_debug.mjs
+
+.DS_Store
+test-results/
+.vscode/

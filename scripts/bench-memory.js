@@ -23,7 +23,7 @@
  * @see 06-Performance-Spec.md §3 — Memory budgets
  */
 
-import { chromium } from 'playwright';
+import { chromium } from '@playwright/test';
 import { fileURLToPath } from 'url';
 import path from 'path';
 

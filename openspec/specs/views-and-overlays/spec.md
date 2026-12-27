@@ -20,6 +20,10 @@ Views and overlays change what the constellation shows without changing the grap
 - **WHEN** a filter hides a node without glow
 - **THEN** the glow of every visible node is untouched
 
+#### Scenario: Camera moves
+- **WHEN** a filter has hidden a node and the camera moves nearer or further
+- **THEN** the node stays hidden
+
 ### Requirement: Hide filters
 With `tests` on, nodes whose path matches `/test/`, `/tests/`, `/spec/`, `_test.` or `.spec.` SHALL be hidden. With `thirdParty` on, nodes for which `isIgnoredPath` is true or whose path has `/.pub-cache/` SHALL be hidden. With `generated` on, `.g.dart`, `.freezed.dart` and `/generated/` paths SHALL be hidden.
 
@@ -46,7 +50,7 @@ With `recent` on, a node SHALL be shown when its change frequency is at least th
 - **THEN** every node stays visible
 
 ### Requirement: Real change counts
-After each `render`, the viewer SHALL fetch `/api/git/heatmap?path=<workspace>` without blocking and set each matched node's change frequency from `changeCount` or `commits`. When at least one node matched, the rest SHALL become 0. It SHALL emit `change-frequency-loaded` with `applied` and `available`, and `hasRealChangeData()` SHALL report the result.
+After each `render`, the viewer SHALL fetch `/api/git/heatmap?path=<workspace>` without blocking and, for each entry of its `files`, set the matched node's change frequency from `changeCount` or `commits`. When at least one node matched, the rest SHALL become 0. It SHALL emit `change-frequency-loaded` with `applied` and `available`, and `hasRealChangeData()` SHALL report the result.
 
 #### Scenario: Not a repository
 - **WHEN** the heatmap request fails or returns an error status
@@ -96,7 +100,7 @@ Overlays SHALL match a file to a node by exact id first, then by the node id as 
 - **THEN** each entry is read as a file
 
 ### Requirement: Time travel
-`enableTimeTravelMode` SHALL fetch `/api/git/history?path=<workspace>` once per workspace (cached on the class), show a bottom overlay with Play, a commit slider and commit details, and select the newest commit. Moving to a commit SHALL load its files from `/api/git/commit` when missing and pulse each matched node white and 1.7 times larger for 2 seconds.
+`enableTimeTravelMode` SHALL fetch `/api/git/history?path=<workspace>` once per workspace (cached on the class), read its `commits`, show a bottom overlay with Play, a commit slider and commit details, and select the newest commit. Moving to a commit SHALL load its files from `/api/git/commit` when missing and pulse each matched node white and 1.7 times larger for 2 seconds.
 
 #### Scenario: Play
 - **WHEN** Play is pressed

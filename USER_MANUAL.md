@@ -1,6 +1,6 @@
 # Holocron VR — User Manual
 
-**Version 0.5.1** · Explore your codebase as an immersive 3D VR constellation powered by Graphify knowledge graphs.
+**Version 0.6.8** · Explore your codebase as an immersive 3D VR constellation powered by Graphify knowledge graphs.
 
 ---
 
@@ -157,16 +157,14 @@ You don't need a VR headset! Desktop mode gives you a powerful 3D viewport with 
 | **Orbit (rotate)** | Click + drag anywhere on the background | Rotate the view around the centre of the constellation |
 | **Pan** | Right-click + drag | Move the view up, down, left, or right |
 | **Zoom** | Scroll wheel | Zoom in to see details, zoom out for the big picture |
-| **Return to centre** | Press `Spacebar` or "Go Home" voice command | Reset the view to the starting position |
+| **Return to centre** | "Go Home" voice command | Reset the view to the starting position |
 
 ### 4.2 Node Interaction
 
 | Action | How | What Happens |
 |---|---|---|
-| **Hover** | Move mouse over a sphere | The sphere grows slightly and brightens — you can read its filename in a tooltip |
 | **Click** | Left-click a sphere | The Info Panel opens showing file details and action buttons |
-| **Double-click** | Double-click a sphere | Smoothly flies the camera to that node for close inspection |
-| **Deselect** | Press `Escape` or click empty space | Closes the Info Panel |
+| **Deselect** | Click empty space | Closes the Info Panel |
 
 ### 4.3 Info Panel
 
@@ -198,8 +196,6 @@ The panel shows:
 
 | Shortcut | Action |
 |---|---|
-| `Spacebar` | Return to centre / Go home |
-| `Escape` | Close Info Panel / Deselect |
 | `Ctrl+Shift+V` | Open VR Explorer (from anywhere in YodaMan) |
 | `Ctrl+O` | Open selected file in VS Code |
 | `Ctrl+Shift+H` | Toggle test file visibility |
@@ -242,7 +238,7 @@ Edges are automatically hidden when both endpoints are more than 15 units from t
 You can filter which files appear using the Settings panel:
 
 - **Show test files** — Toggle visibility of test files
-- **Show third-party code** — Off by default. Covers `node_modules`, `vendor`, `third_party`, `graphify-out`, build output, and language caches. Turn it on to see your dependencies in the constellation.
+- **Show third-party code** — Starts on; turn it off to hide them. Covers `node_modules`, `vendor`, `third_party`, `graphify-out`, build output, and language caches.
 - **Show generated files** — Toggle auto-generated files
 - **Only changed in 30 days** — Show only recently modified files, using real
   commit counts from git. When the workspace is not a git repository the data is
@@ -298,12 +294,10 @@ VR requires sustained 72 FPS (Quest 2) or 90 FPS (Quest 3). The plugin includes 
 If you experience lag:
 1. Open **Settings** and reduce **Max Nodes** to 1,000 or 500
 2. Lower the **LOD Near/Mid/Far thresholds**
-3. Enable **VR Comfort Mode**
-4. Use a **Link cable** instead of Air Link for the best bandwidth
+3. Use a **Link cable** instead of Air Link for the best bandwidth
 
 ### 5.4 VR Comfort Tips
 
-- If you feel motion sickness, enable **VR Comfort Mode** in Settings. This reduces rotation speed and smooths movement.
 - Start with **Desktop 3D mode** to get familiar with the layout before jumping into VR.
 - Take breaks every 15 minutes.
 - Use **voice commands** instead of flying to reduce motion.
@@ -434,7 +428,6 @@ Controls how detailed the spheres appear at different distances. Reducing these 
 | Setting | Default | Effect |
 |---|---|---|
 | **Voice commands** | On | Enables microphone for voice navigation |
-| **VR comfort mode** | On | Reduces rotation speed and smooths movement to prevent motion sickness |
 
 ### 8.4 Theme
 
@@ -513,9 +506,8 @@ Click **Reset Defaults** to restore all settings to their factory values.
 
 **VR mode fixes:**
 1. All the above, plus:
-2. Enable **VR Comfort Mode** in Settings.
-3. Make sure you're connected via **Link cable** (not Air Link) for the best performance.
-4. Lower the render resolution in the Oculus app.
+2. Make sure you're connected via **Link cable** (not Air Link) for the best performance.
+3. Lower the render resolution in the Oculus app.
 
 ### 9.6 "Agent" Button Does Nothing
 
@@ -585,9 +577,9 @@ The overlay updates every 500ms and is styled in cyan to match the VR theme. Thi
 
 **No.** Voice processing works like this:
 
-1. The **Web Speech API** (built into your browser) captures audio and converts it to text **locally on your machine**.
+1. The **Web Speech API** (built into your browser) captures audio and turns it into text. Some browsers, Chrome among them, send the audio to their maker's server for this. Holocron cannot change that; leave voice off to avoid it.
 2. The text is matched against the command grammar to determine the action.
-3. The **raw text and audio are immediately discarded** — never saved, never logged, never transmitted.
+3. The **raw text and audio are discarded by Holocron** — never saved and never logged.
 
 Only the **command name** (e.g., "flyToNode") and the **matched parameter** (e.g., "authservice") may appear in the local audit log, so you can see what commands you've used.
 
@@ -664,7 +656,7 @@ holocron-vr/
 │   ├── vscodeClient.js      ← "Open in VS Code" integration + keyboard shortcut
 │   └── perfLogger.js        ← Performance profiling (__DEV__ stripped in production)
 ├── wasm-src/                ← C++ WASM layout engine (SIMD via wasm_simd128.h)
-│   ├── layout_engine.cpp    ← SIMD-accelerated force-directed layout (52 SIMD intrinsics)
+│   ├── layout_engine.cpp    ← SIMD-accelerated force-directed layout (43 SIMD intrinsics)
 │   ├── force_directed.h     ← Micro-layout (O(n²) repulsion + attraction + damping)
 │   ├── macro_layout.h       ← Macro-layout (golden-angle sphere cluster placement)
 │   └── CMakeLists.txt       ← Emscripten build (Release/Debug)
@@ -676,15 +668,14 @@ holocron-vr/
 │   ├── bench-fps.js         ← FPS stability (60s Playwright session, P10 metric)
 │   ├── bench-memory.js      ← Memory leak detection (10 open/close cycles, < 20 MB)
 │   └── test-wasm.mjs        ← WASM export verification (40-test suite)
-├── tests/                   ← 353 automated tests (CI-gated)
-│   ├── unit/                ← 289 Jest tests (layout, voice parser, LOD, graph processor)
+├── tests/                   ← 358 automated tests (CI-gated)
+│   ├── unit/                ← 294 Jest tests (layout, voice parser, LOD, graph processor)
 │   ├── integration/         ← 57 Playwright tests (API, lifecycle, WASM loading)
 │   └── privacy/             ← 7 Playwright tests (network isolation, audit log, transcripts)
 ├── .github/workflows/       ← CI/CD pipelines
 │   ├── ci.yml               ← Validate on every push (build, test, audit, privacy scan)
 │   └── release.yml          ← Package + GitHub Release on tag (changelog, zip, pre-release detection)
 ├── USER_MANUAL.md           ← Complete 600+ line user manual
-├── store.json               ← YodaMan Plugin Registry metadata
 └── README.md
 ```
 
@@ -694,6 +685,7 @@ holocron-vr/
 
 | Version | Date | Changes |
 |---|---|---|
+| 0.6.8 | 2026-12-27 | Same version as YodaMan, latest three.js, unused packages and files removed |
 | 0.5.1 | 2026-07-14 | Automatic language inference, improved node path resolution, LOD transitions, memory optimization |
 | 0.5.0 | 2026-07-12 | Edge rendering, agent context provider, privacy audit suite, CI/CD pipelines |
 

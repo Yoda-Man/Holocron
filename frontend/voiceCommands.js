@@ -205,7 +205,7 @@ class VoiceCommands {
    * One-shot per utterance (continuous: false).
    */
   start() {
-    if (!this._recognition || !this._initialised || this._listening) return;
+    if (!this.enabled || !this._recognition || !this._initialised || this._listening) return;
     try {
       this._recognition.start();
       this._listening = true;
@@ -398,6 +398,7 @@ class VoiceCommands {
       }
 
       if (event.error === 'aborted' || event.error === 'not-allowed') {
+        this.enabled = false; // or onend, which follows every error, starts it again
         console.warn(`[VR] Recognition error: ${event.error}`);
         if (this._onError) this._onError(event.error);
         return;

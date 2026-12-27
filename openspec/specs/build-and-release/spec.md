@@ -17,11 +17,15 @@ Build and release turns the source into the plugin YodaMan loads and the zip use
 - **THEN** `__DEV__` is defined as `false`, and otherwise `true`
 
 ### Requirement: Static copies
-The build SHALL copy `plugin.json` to `dist/plugin.json` unchanged, and SHALL copy the whole `assets/` folder to `dist/assets/`, keeping `screenshots/` and `shaders/` (`node.frag`, `node.vert`).
+The build SHALL copy `plugin.json` to `dist/plugin.json` unchanged, and SHALL copy `assets/icon.svg` and `assets/shaders/` (`node.frag`, `node.vert`) to `dist/assets/`. The screenshots MUST NOT be copied: the zip already holds them for the README.
 
 #### Scenario: Shaders shipped
 - **WHEN** the build runs
 - **THEN** `dist/assets/shaders/node.frag` and `dist/assets/shaders/node.vert` exist
+
+#### Scenario: Screenshots shipped once
+- **WHEN** the build runs
+- **THEN** `dist/assets/screenshots` does not exist
 
 ### Requirement: No source-only references
 The `rewrite-jsx-paths` plugin SHALL change `.jsx` followed by `"`, `'`, a backtick or `#` to `.js` in every emitted chunk. `scripts/package-release.sh` MUST then fail with `dist/ still references .jsx files:` and exit 1 when any `dist/*.js` file still has such a reference.
@@ -115,3 +119,10 @@ A unit test SHALL fail when a count stated in `README.md` or `USER_MANUAL.md` di
 #### Scenario: Stale README count
 - **WHEN** the README states a unit test count the suite does not have
 - **THEN** the count guard fails naming the label and both numbers
+
+### Requirement: No unused runtime package
+Every package in `dependencies` SHALL be imported by a file in `frontend/`, `backend/` or `main.js`.
+
+#### Scenario: Unused package
+- **WHEN** a package is added to `dependencies` that no shipped file imports
+- **THEN** `npm run test:unit` fails

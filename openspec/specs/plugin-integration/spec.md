@@ -13,7 +13,7 @@ Plugin integration is how Holocron VR plugs into YodaMan: the manifest `plugin.j
 - **THEN** its `permissions` array holds the same eleven entries as `plugin.json`
 
 ### Requirement: Version moves together
-The version in `package.json` and `plugin.json` MUST be the same, and SHALL be 0.6.7 today. The built `dist/plugin.json` SHALL be produced from `plugin.json` by the build, so it carries the same version.
+The version in `package.json` and `plugin.json` MUST be the same, and SHALL be 0.6.8 today. The built `dist/plugin.json` SHALL be produced from `plugin.json` by the build, so it carries the same version.
 
 #### Scenario: Release version
 - **WHEN** `npm run build` packages the plugin
@@ -56,14 +56,14 @@ The version in `package.json` and `plugin.json` MUST be the same, and SHALL be 0
 
 #### Scenario: Graphify empty
 - **WHEN** the status call does not return `ok: true`
-- **THEN** an info message says the constellation will be empty and suggests Sync Repository
+- **THEN** an info message says the constellation will be empty and suggests Sync Repository, and it is still shown after the viewer opens
 
 #### Scenario: Launch fails
 - **WHEN** opening the modal throws
 - **THEN** an error message starts `Failed to launch VR Explorer:` and mentions WebGL and port 3090
 
 ### Requirement: Settings drawer
-`SettingsPanel` SHALL load each key of `DEFAULTS` (`lodNear` 5, `lodMid` 15, `lodFar` 30, `maxNodes` 3000, `voiceEnabled` true, `comfortMode` true, `theme` `auto`) from `api.config.get('graphify-vr-explorer.<key>')` when opened. Save SHALL write every key with `api.config.set`, call `onSave` and close. Reset Defaults SHALL write and pass the defaults.
+`SettingsPanel` SHALL load each key of `DEFAULTS` (`lodNear` 5, `lodMid` 15, `lodFar` 30, `maxNodes` 3000, `voiceEnabled` true, `theme` `auto`) from `api.config.get('graphify-vr-explorer.<key>')` when opened. Save SHALL write every key with `api.config.set`, call `onSave` and close. Reset Defaults SHALL write and pass the defaults.
 
 #### Scenario: Ranges
 - **WHEN** a threshold is typed as 500
