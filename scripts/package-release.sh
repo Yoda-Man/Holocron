@@ -27,7 +27,7 @@ fi
 rm -f "$ARCHIVE_PATH"
 
 zip -qr "$ARCHIVE_PATH" \
-  dist plugin.json assets frontend backend README.md USER_MANUAL.md \
+  dist main.js plugin.json assets frontend backend README.md USER_MANUAL.md \
   -x '*.DS_Store'
 
 echo "Holocron VR distributable: $ARCHIVE_PATH"

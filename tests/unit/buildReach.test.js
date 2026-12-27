@@ -6,7 +6,7 @@
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, join, normalize } from 'node:path';
+import { dirname, join, posix } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const config = readFileSync(join(root, 'vite.config.js'), 'utf8');
@@ -23,7 +23,7 @@ function reached(start) {
     if (seen.has(file)) return;
     seen.add(file);
     for (const [, spec] of readFileSync(join(root, file), 'utf8').matchAll(/^(?:import|export)\s[^;]*?from\s*['"](\.{1,2}\/[^'"]+)['"]/gm)) {
-      visit(normalize(join(dirname(file), spec)));
+      visit(posix.join(posix.dirname(file), spec)); // entries use / on Windows too
     }
   };
   start.forEach(visit);

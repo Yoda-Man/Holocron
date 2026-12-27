@@ -33,6 +33,11 @@ test.each(named)('%s exists', (ref) => {
   if (exportName) expect(readFileSync(path, 'utf8')).toMatch(new RegExp(`export\\s+(?:\\{[^}]*\\b${exportName}\\b|(?:function|const|class)\\s+${exportName}\\b)`));
 });
 
+test('the release zip holds the manifest and its entry at the root', () => {
+  const zipped = readFileSync(join(root, 'scripts/package-release.sh'), 'utf8').match(/^zip [^\n]*\n\s+(.*?)\s*\\$/m)[1].split(/\s+/);
+  expect(zipped).toEqual(expect.arrayContaining(['plugin.json', manifest.entry]));
+});
+
 test('the manifest declares no UI extensions, which nothing in YodaMan renders', () => {
   expect(manifest).not.toHaveProperty('uiExtensions');
 });
