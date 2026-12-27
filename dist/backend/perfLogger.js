@@ -1,2 +1,0 @@
-Object.defineProperty(exports,Symbol.toStringTag,{value:`Module`});var e=new Map,t=[];exports.ENABLED=!1,exports.logNodeCount=function(e){},exports.logPerf=function(e,t){},exports.logThreeJsMem=function(e){},exports.logWasmHeap=function(e){},exports.mark=function(e){},exports.measure=function(e,t={}){},exports.registerDebugShortcut=function(){},exports.reset=function(){e.clear(),t.length=0},exports.toggleDebugOverlay=function(){},exports.trackFPS=function(e){return 0},exports.warnBudget=function(e,t,n,r=``){};
-//# sourceMappingURL=perfLogger.js.map

@@ -1,7 +1,7 @@
 # Layout Engine Specification
 
 ## Purpose
-The layout engine computes a 3D position for every node. It is C++ in `wasm-src/layout_engine.cpp`, compiled to WebAssembly as `frontend/layout_engine.mjs` and `frontend/layout_engine.wasm`, bound by `frontend/bindLayoutEngine.js` and driven from the Web Worker `frontend/layoutWorker.js`, which falls back to a JavaScript simulation. `backend/layoutStore.js` caches results in IndexedDB. YodaMan core vendors the engine files.
+The layout engine computes a 3D position for every node. It is C++ in `wasm-src/layout_engine.cpp`, compiled to WebAssembly as `frontend/layout_engine.mjs` and `frontend/layout_engine.wasm`, bound by `frontend/bindLayoutEngine.js` and driven from the Web Worker `frontend/layoutWorker.js`, which falls back to a JavaScript simulation. YodaMan core vendors the engine files.
 
 ## Requirements
 
@@ -88,17 +88,6 @@ A `refine` message SHALL call `update_positions(maxIterations)`, 50 by default, 
 #### Scenario: Refine after layout
 - **WHEN** a `refine` message follows a WASM layout of three nodes
 - **THEN** the worker posts `partial` with nine position values
-
-### Requirement: Layout cache
-`layoutStore.js` SHALL store layouts in IndexedDB database `constellation-vr-layout-cache`, store `layouts`, keyed `<workspacePath>|<graphHash>`, keeping at most 10 entries per workspace by least recent use. No method SHALL throw when IndexedDB is unavailable: each resolves to `false` or `null`, and `getStats` to empty counts.
-
-#### Scenario: Corrupt entry
-- **WHEN** `load` finds positions that are not a Float32Array or whose length is not `nodeCount * 3`
-- **THEN** the entry is removed and `load` returns null
-
-#### Scenario: No IndexedDB
-- **WHEN** `indexedDB` is undefined
-- **THEN** `save` returns false and `load` returns null
 
 ### Requirement: Engine verification
 `npm run test:wasm` SHALL load the built module from `frontend/layout_engine.mjs` or the debug build through `bindLayoutEngine`, check all fourteen exports, run init, populate, compute, refine and free, and check that positions are finite, including a fully unclustered graph. It MUST exit 1 when the module is missing.

@@ -1,8 +1,7 @@
 /**
  * Guard: every module under frontend/ and backend/ ships.
  *
- * VRController, voiceCommands, InfoPanel, SettingsPanel and the backend
- * clients were reached by no build entry: the .jsx panels shipped only as
+ * VRController, voiceCommands, InfoPanel and SettingsPanel were reached by no build entry: the .jsx panels shipped only as
  * source no host could load, and broken imports went unnoticed.
  */
 import { readFileSync, readdirSync } from 'node:fs';

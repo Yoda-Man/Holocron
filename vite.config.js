@@ -105,7 +105,7 @@ export default defineConfig({
       //   frontend/UIPanel  — React card component (JSX)
       //   frontend/VRViewer — Three.js scene manager, the modal component
       //   the rest — the modules a host wires to a VRViewer (VR, voice,
-      //   info and settings panels, backend clients). Built so the .jsx
+      //   info and settings panels, graph processor). Built so the .jsx
       //   panels ship as loadable .js.
       // frontend/layoutWorker.js and bindLayoutEngine.js ship as source:
       // the worker loads ./layout_engine.mjs from beside itself.
@@ -114,9 +114,7 @@ export default defineConfig({
         'main.js',
         'frontend/UIPanel.jsx', 'frontend/VRViewer.js', 'frontend/VRController.js',
         'frontend/voiceCommands.js', 'frontend/InfoPanel.jsx', 'frontend/SettingsPanel.jsx',
-        'backend/graphProcessor.js', 'backend/layoutStore.js', 'backend/agentClient.js',
-        'backend/agentContextProvider.js', 'backend/viewStore.js', 'backend/vscodeClient.js',
-        'backend/auditLogger.js', 'backend/perfLogger.js',
+        'backend/graphProcessor.js',
       ].map((file) => [file.replace(/\.jsx?$/, ''), path.resolve(__dirname, file)])),
 
       // Mark host-provided dependencies as external — YodaMan supplies
@@ -174,12 +172,6 @@ export default defineConfig({
     // Sourcemaps aid debugging when YodaMan reports plugin errors with
     // line numbers. Inline sources keep the dist/ self-contained.
     sourcemap: true,
-  },
-
-  // ─── Global Definitions ─────────────────────────────────────────────
-  // __DEV__ = true in development; false in production (strips perf logs)
-  define: {
-    __DEV__: process.env.NODE_ENV !== 'production' ? 'true' : 'false',
   },
 
   // ─── Dependency Resolution ───────────────────────────────────────────

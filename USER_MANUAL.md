@@ -120,7 +120,7 @@ In a future release, you'll be able to install Holocron VR directly from the **Y
    │   └── layoutWorker.js
    ├── backend/
    │   ├── graphProcessor.js
-   │   └── layoutStore.js
+   │   └── ignoredPaths.js
    └── assets/
        └── icon.svg
    ```
@@ -183,13 +183,13 @@ The panel shows:
 | **Last changed** | When this file was last modified |
 | **Test coverage** | Test coverage percentage (if available) |
 
-**Action buttons:**
+**Action buttons.** They call the app that shows the panel, so they work only where it connects them:
 
 | Button | What it does |
 |---|---|
-| **🤖 Ask Agent** | Sends this file to YodaMan's AI agent for an architectural explanation |
+| **🤖 Ask Agent** | Asks the host's AI agent about this file |
 | **🔗 Find Related** | Highlights files structurally related to this one |
-| **📂 Open in VS Code** | Opens this file in VS Code (if installed) |
+| **📂 Open in VS Code** | Asks the host to open this file |
 | **📌 Pin Panel** | Pins the Info Panel so it stays visible while you fly around |
 
 ### 4.4 Keyboard Shortcuts
@@ -197,11 +197,9 @@ The panel shows:
 | Shortcut | Action |
 |---|---|
 | `Ctrl+Shift+V` | Open VR Explorer (from anywhere in YodaMan) |
-| `Ctrl+O` | Open selected file in VS Code |
 | `Ctrl+Shift+H` | Toggle test file visibility |
 | `Ctrl+Shift+S` | Show all files (clear filters) |
 | `Ctrl+Shift+R` | Return to origin |
-| `Ctrl+Shift+D` | Toggle debug overlay (FPS + memory) |
 
 ### 4.5 LOD System (Level of Detail)
 
@@ -328,7 +326,6 @@ Voice commands are the fastest way to navigate. Say these phrases clearly — th
 | **"Dependents of \_\_\_\_"** | "dependents of AuthService" | Shows which files depend on this one |
 | **"What depends on \_\_\_\_"** | "what depends on User" | Reverse dependency lookup |
 | **"What does \_\_\_\_ depend on"** | "what does AuthService depend on" | Forward dependency lookup |
-| **"Ask agent about this"** | "ask agent about this" | Explains the selected file's role using YodaMan's AI |
 | **"Find similar files"** | "find similar files" | Highlights structurally similar files |
 
 ### 6.3 Filter Commands
@@ -344,9 +341,9 @@ Voice commands are the fastest way to navigate. Say these phrases clearly — th
 
 | Say this… | What happens |
 |---|---|
-| **"Open in VS Code"** | Opens the currently selected file in VS Code |
-| **"Save view"** | Saves your current camera position as a YodaMan task for later |
 | **"Help"** | Shows a list of available voice commands |
+
+"Ask agent about this", "open in VS Code" and "save view" are also recognised, and are passed to the host app, which decides what they do.
 
 ### 6.5 What NOT to Worry About
 
@@ -509,38 +506,7 @@ Click **Reset Defaults** to restore all settings to their factory values.
 2. Make sure you're connected via **Link cable** (not Air Link) for the best performance.
 3. Lower the render resolution in the Oculus app.
 
-### 9.6 "Agent" Button Does Nothing
-
-**Symptom:** Clicking "Ask Agent" doesn't open a chat response.
-
-**Fix:**
-1. The YodaMan agent might be busy with another request. Wait and try again.
-2. Check YodaMan's chat panel — it may be open in another tab.
-3. Ensure your internet connection is working (the agent requires it).
-
-### 9.7 "Open in VS Code" Not Working
-
-**Symptom:** Clicking the button does nothing or shows an error.
-
-**Fix:**
-1. Make sure **VS Code** is installed.
-2. Ensure VS Code is in your system PATH:
-   - **macOS:** Open VS Code, press `Cmd+Shift+P`, type "shell command", and select "Install 'code' command in PATH".
-   - **Windows:** VS Code usually adds itself to PATH during installation.
-3. Try opening a file manually in VS Code to confirm it's working.
-
-### 9.8 Debug Overlay (Ctrl+Shift+D)
-
-**Symptom:** You want to see live FPS and memory usage.
-
-**Fix:** Press `Ctrl+Shift+D` to toggle the debug overlay. It shows:
-- **FPS** — Current frame rate
-- **Frame time** — Milliseconds per frame
-- **Heap** — Browser JS heap usage in MB
-
-The overlay updates every 500ms and is styled in cyan to match the VR theme. This is a development tool — it's hidden by default.
-
-### 9.9 Memory Leak / Performance Degradation Over Time
+### 9.6 Memory Leak / Performance Degradation Over Time
 
 **Symptom:** The plugin gets slower the longer you use it, or memory usage keeps growing.
 
@@ -549,15 +515,6 @@ The overlay updates every 500ms and is styled in cyan to match the VR theme. Thi
 2. If you see a `[VR] Memory leak warning` in the console, file a bug report.
 3. The plugin uses **WeakRef** for event handlers — they should be GC'd automatically when the panel closes.
 4. The `dispose()` method also terminates the layout Web Worker and frees WASM memory via `Module.free_memory()`.
-
-### 9.10 Cached View is Stale
-
-**Symptom:** The view shows old positions even after you've changed files.
-
-**Fix:**
-1. Holocron VR caches the 3D layout by default. When your code changes, Graphify computes a new graph hash, and the cache is automatically invalidated.
-2. If the view seems outdated, try clicking **Reload Plugins** in YodaMan.
-3. You can also clear the cache via the Settings panel.
 
 ---
 
@@ -581,53 +538,17 @@ The overlay updates every 500ms and is styled in cyan to match the VR theme. Thi
 2. The text is matched against the command grammar to determine the action.
 3. The **raw text and audio are discarded by Holocron** — never saved and never logged.
 
-Only the **command name** (e.g., "flyToNode") and the **matched parameter** (e.g., "authservice") may appear in the local audit log, so you can see what commands you've used.
-
 ### 10.3 What data is logged?
 
-Holocron VR includes a dedicated audit logger (`backend/auditLogger.js`) that writes to YodaMan's local `audit-log.jsonl` file. Entries are structured and minimal:
+**None.** Holocron VR writes no log of the files you look at, the commands you speak or your headset movements. The `no_external_fetch` test in `tests/privacy/` checks that a full session makes no request outside your computer. No telemetry, no analytics, no tracking.
 
-```
-{ "userAction": "vr_explorer_open",     "nodeCount": 847 }
-{ "userAction": "vr_node_select",       "nodePath": "src/auth/AuthService.dart" }
-{ "userAction": "vr_voice_command",     "commandName": "flyToNode" }
-{ "userAction": "vr_ask_agent",         "nodeId": "src/auth/AuthService.dart", "taskId": "abc123" }
-{ "userAction": "vr_save_view",         "taskId": "xyz789" }
-{ "userAction": "vr_open_file",         "nodePath": "src/auth/AuthService.dart" }
-{ "userAction": "vr_explorer_close",    "sessionDurationMs": 45230 }
-```
-
-**Privacy guarantees enforced in CI:**
-
-- Audited actions are tested by 7 dedicated Playwright tests in `tests/privacy/`
-- The `audit_log_contains_no_code` test verifies no entry contains file contents
-- The `voice_transcript_not_logged` test verifies all 10 utterance types log the action name only
-- The `no_external_fetch` test asserts zero non-localhost network requests during a full session
-
-**This log never leaves your machine.** It is only accessible to you through YodaMan's interface. No telemetry, no analytics, no tracking.
-
-### 10.4 What is NEVER logged?
-
-| Item | Reason |
-|---|---|
-| File contents | Only file paths are logged (and only for navigation context) |
-| Raw voice transcripts | Only the matched command name is logged |
-| Audio recordings | Never captured or stored |
-| WebXR frame data | No session recording |
-| Code snippets | Never transmitted or logged |
-| Git history | Only change frequency count (no commit messages or diffs) |
-
-### 10.5 Network Access
+### 10.4 Network Access
 
 Holocron VR only communicates with:
 - **`localhost:3090`** — YodaMan's local backend API
 - **Nothing else** — no external domains, no CDNs, no analytics services
 
 You can verify this yourself: open your browser's Developer Tools → **Network tab**, and you'll see all requests go to `localhost`.
-
-### 10.6 Can I delete the audit log?
-
-Yes. The audit log is stored at `~/.yodaman/audit-log.jsonl` (or the equivalent path on your OS). You can delete this file at any time — YodaMan will create a new one when needed.
 
 ---
 
@@ -640,21 +561,15 @@ holocron-vr/
 ├── frontend/                ← 3D scene, UI, Web Worker, voice
 │   ├── VRViewer.js          ← Three.js scene manager (InstancedMesh, LOD, edges, filters, raycasting)
 │   ├── VRController.js      ← WebXR session + 6-DoF Quest controller input
-│   ├── InfoPanel.jsx        ← Node info panel (React) — deps, agent, VS Code, pin
+│   ├── InfoPanel.jsx        ← Node info panel (React) — file facts; its buttons call the host
 │   ├── SettingsPanel.jsx    ← Settings drawer (React) — LOD, filters, voice, theme
 │   ├── UIPanel.jsx          ← Plugin card component
 │   ├── voiceCommands.js     ← Speech recognition + 22-command grammar
 │   ├── layoutWorker.js      ← Web Worker (WASM engine + JS fallback)
 │   └── layout_engine.mjs    ← Compiled WASM module (Emscripten)
-├── backend/                 ← Data pipeline, cache, agent context, integrations
+├── backend/                 ← Graph data pipeline
 │   ├── graphProcessor.js    ← Normalizes Graphify API data (nodes, edges, clusters, hash)
-│   ├── layoutStore.js       ← IndexedDB 3D position cache (LRU eviction)
-│   ├── agentClient.js       ← "Ask Agent" API orchestration
-│   ├── agentContextProvider.js← Multi-source context aggregator (VR, Git, files, Graphify)
-│   ├── viewStore.js         ← Save/restore VR views as YodaMan tasks
-│   ├── auditLogger.js       ← Privacy-safe audit logging (8 action types, zero-exfil)
-│   ├── vscodeClient.js      ← "Open in VS Code" integration + keyboard shortcut
-│   └── perfLogger.js        ← Performance profiling (__DEV__ stripped in production)
+│   └── ignoredPaths.js      ← Folders the third-party filter hides
 ├── wasm-src/                ← C++ WASM layout engine (SIMD via wasm_simd128.h)
 │   ├── layout_engine.cpp    ← SIMD-accelerated force-directed layout (43 SIMD intrinsics)
 │   ├── force_directed.h     ← Micro-layout (O(n²) repulsion + attraction + damping)
@@ -668,14 +583,14 @@ holocron-vr/
 │   ├── bench-fps.js         ← FPS stability (60s Playwright session, P10 metric)
 │   ├── bench-memory.js      ← Memory leak detection (10 open/close cycles, < 20 MB)
 │   └── test-wasm.mjs        ← WASM export verification (40-test suite)
-├── tests/                   ← 358 automated tests (CI-gated)
+├── tests/                   ← 354 automated tests (CI-gated)
 │   ├── unit/                ← 294 Jest tests (layout, voice parser, LOD, graph processor)
 │   ├── integration/         ← 57 Playwright tests (API, lifecycle, WASM loading)
-│   └── privacy/             ← 7 Playwright tests (network isolation, audit log, transcripts)
+│   └── privacy/             ← 3 Playwright tests (network isolation)
 ├── .github/workflows/       ← CI/CD pipelines
 │   ├── ci.yml               ← Validate on every push (build, test, audit, privacy scan)
 │   └── release.yml          ← Package + GitHub Release on tag (changelog, zip, pre-release detection)
-├── USER_MANUAL.md           ← Complete 600+ line user manual
+├── USER_MANUAL.md           ← User manual
 └── README.md
 ```
 
@@ -685,7 +600,7 @@ holocron-vr/
 
 | Version | Date | Changes |
 |---|---|---|
-| 0.6.8 | 2026-12-27 | Same version as YodaMan, latest three.js, unused packages and files removed |
+| 0.6.8 | 2026-12-27 | Same version as YodaMan, latest three.js, time travel and Git heatmap fixed, unused packages and files removed |
 | 0.5.1 | 2026-07-14 | Automatic language inference, improved node path resolution, LOD transitions, memory optimization |
 | 0.5.0 | 2026-07-12 | Edge rendering, agent context provider, privacy audit suite, CI/CD pipelines |
 

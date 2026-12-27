@@ -34,8 +34,6 @@ const actual = {
   'intrinsic calls': (read('wasm-src/layout_engine.cpp').match(/\bwasm_[a-z0-9_]+\(/g) || []).length,
   '`wasm_simd128.h` intrinsics': (read('wasm-src/layout_engine.cpp').match(/\bwasm_[a-z0-9_]+\(/g) || []).length,
   '-command grammar': (read('frontend/voiceCommands.js').match(/^\s*\{\s*pattern:/gm) || []).length,
-  'audit actions': new Set(read('backend/auditLogger.js').match(/auditLog\('[a-z_]+'/g)).size,
-  'action types': new Set(read('backend/auditLogger.js').match(/auditLog\('[a-z_]+'/g)).size,
   '-line user manual': read('USER_MANUAL.md').split('\n').length - 1,
 };
 

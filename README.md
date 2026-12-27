@@ -26,12 +26,12 @@
 | Desktop 3D | VR Mode | Info Panel | Settings |
 |---|---|---|---|
 | ![Desktop 3D viewport](assets/screenshots/desktop-3d.png) | ![VR mode headset view](assets/screenshots/vr-mode.png) | ![Selected node info panel](assets/screenshots/info-panel.png) | ![Settings drawer](assets/screenshots/settings-drawer.png) |
-| Full 3D viewport with mouse/keyboard controls. | Immersive VR experience with hand-tracked controllers. | Detailed file info with interactive action buttons. | Configurable LOD, filters, voice, and theme. |
+| Full 3D viewport with mouse/keyboard controls. | Immersive VR experience with hand-tracked controllers. | Detailed file info, with buttons the host connects. | Configurable LOD, filters, voice, and theme. |
 
-| Node Detail | Voice Command | Filtering | Performance HUD |
-|---|---|---|---|
-| ![Node detail close-up](assets/screenshots/node-detail.png) | ![Voice command feedback](assets/screenshots/voice-command.png) | ![Filtered constellation view](assets/screenshots/filtering.png) | ![Performance HUD overlay](assets/screenshots/performance-hud.png) |
-| Spheres sized by LOC, coloured by language, glowing by importance. | "Where is AuthService" instantly flies to the target. | Hide tests, third-party code, or show only recent changes. | Press Ctrl+Shift+D to reveal live performance metrics. |
+| Node Detail | Voice Command | Filtering |
+|---|---|---|
+| ![Node detail close-up](assets/screenshots/node-detail.png) | ![Voice command feedback](assets/screenshots/voice-command.png) | ![Filtered constellation view](assets/screenshots/filtering.png) |
+| Spheres sized by LOC, coloured by language, glowing by importance. | "Where is AuthService" instantly flies to the target. | Hide tests, third-party code, or show only recent changes. |
 
 ---
 
@@ -52,15 +52,8 @@
 ### 🗣 Voice Commands
 - Natural language: *"Where is AuthService"*, *"Show me payment"*, *"Hide tests"*
 - Strips filler words: *"um show me auth please"* → `showCluster(auth)`
-- 22-command grammar: navigation, dependencies, filters, agent, save/restore, help
+- 22-command grammar: navigation, dependencies, filters, time travel, help, and actions passed to the host
 - Keyboard shortcuts as fallback: `Ctrl+Shift+H` (hide tests), `Ctrl+Shift+S` (show all), `Ctrl+Shift+R` (return)
-
-### 🤖 AI Agent Integration
-- Click **Ask Agent** to get an architectural explanation of any file
-- **Context-aware agent** — sends VR camera state, Git branch, uncommitted files, and file attachments alongside your query
-- Agent sees the file's LOC, dependency count, and graph context
-- Response streams into YodaMan's chat panel
-- Audited: `vr_ask_agent` logged with nodeId and taskId
 
 ### 🔍 Smart Filtering
 - **Hide dependencies with one toggle.** Filters start off. The
@@ -88,30 +81,14 @@
   "recently changed" filter ran on that hash. It now comes from git, and stays
   explicitly unknown when the workspace is not a repository.
 
-### 💾 Save / Restore Views
-- Bookmark your current camera position and selection as a YodaMan Task
-- Restore any saved view from the task list with one click
-- Works across sessions
-- Voice command: *"save view"*
-
-### 🔗 VS Code Integration
-- Click **Open in VS Code** to jump directly to the selected file
-- Diagnostics check: GET `/api/desktop/diagnostics` verifies VS Code availability first
-- Cross-platform path handling: Windows backslashes normalized to forward slashes
-- Keyboard shortcut: `Ctrl+O` / `Cmd+O`
-
 ### 📊 Performance & Memory
 - **Object pooling** — Reusable `_vec3`, `_quat`, `_mat4`, `_color`, `_pos`, `_raycaster` — zero allocations in hot paths
 - **WeakRef event handlers** — Info panel handlers GC'd when panel closes (prevents node data retention)
 - **Memory leak detection** — Logs JS heap before/after `dispose()`; warns on > 20 MB growth
-- **Dev-only profiler** — `[VR PERF]` checkpoint logs stripped in production by `__DEV__` flag
-- **Debug overlay** — `Ctrl+Shift+D` shows live FPS, frame time, and heap usage
 
-### 🛡️ Privacy & Audit
-- **8 audit actions** logged locally: open, close, VR enter, node select, voice command, ask agent, save view, open file
-- **Zero exfiltration** — audit log stays at `~/.yodaman/audit-log.jsonl`, never transmitted
-- **No raw transcripts** — voice commands logged as action names only (e.g., `flyToNode` not *"where is AuthService"*)
-- **No code content** — only file paths and metadata in logs
+### 🛡️ Privacy
+- **Nothing is logged** — Holocron keeps no record of what you look at, say or select
+- **Zero exfiltration** — it talks only to YodaMan on your own computer
 
 ---
 
@@ -168,7 +145,6 @@ git clone https://github.com/Yoda-Man/Holocron.git ~/.yodaman/plugins/holocron-v
 
 - **No code, no file contents, no metadata** is ever sent to any external server by Holocron
 - **Voice commands** use the browser's own speech recognition. Holocron never records or stores audio, but some browsers, Chrome among them, send it to their maker's server to turn it into text. Leave voice off to avoid that
-- **Audit logs** stay in `~/.yodaman/audit-log.jsonl` — never leave your machine
 - **Network requests** only go to `localhost:3090` (YodaMan's local backend) — zero external domains
 - **No telemetry, no analytics, no tracking**
 
@@ -185,21 +161,15 @@ holocron-vr/
 ├── frontend/                 ← 3D scene, UI, Web Worker
 │   ├── VRViewer.js           ← Three.js scene manager (InstancedMesh, LOD, edges, filters)
 │   ├── VRController.js       ← WebXR session + 6-DoF controller input
-│   ├── InfoPanel.jsx         ← Node info panel (React) — deps, agent, VS Code
+│   ├── InfoPanel.jsx         ← Node info panel (React) — file facts; its buttons call the host
 │   ├── SettingsPanel.jsx     ← Settings drawer (React) — LOD, filters, voice, theme
 │   ├── UIPanel.jsx           ← Plugin card component
 │   ├── voiceCommands.js      ← Speech recognition + 22-command grammar
 │   ├── layoutWorker.js       ← Web Worker (WASM layout engine bridge + JS fallback)
 │   └── layout_engine.mjs     ← Compiled WASM module (Emscripten)
-├── backend/                  ← Data pipeline, cache, integrations, context
+├── backend/                  ← Graph data pipeline
 │   ├── graphProcessor.js     ← Graphify API → internal format (normalize, cluster, hash)
-│   ├── layoutStore.js        ← IndexedDB 3D position cache (LRU eviction)
-│   ├── agentClient.js        ← "Ask Agent" API orchestration
-│   ├── agentContextProvider.js← Multi-source context aggregator (VR, Git, files, Graphify)
-│   ├── viewStore.js          ← Save/restore VR views as YodaMan tasks
-│   ├── auditLogger.js        ← Privacy-safe audit log (8 action types, zero-exfil)
-│   ├── vscodeClient.js       ← "Open in VS Code" API + keyboard shortcut
-│   └── perfLogger.js         ← Dev-only performance profiling (__DEV__ stripped in prod)
+│   └── ignoredPaths.js       ← Folders the third-party filter hides
 ├── wasm-src/                 ← C++ WASM layout engine (SIMD via wasm_simd128.h)
 │   ├── layout_engine.cpp     ← SIMD-accelerated force-directed layout (43 intrinsic calls)
 │   ├── force_directed.h      ← Micro-layout (O(n²) repulsion + attraction)
@@ -213,14 +183,14 @@ holocron-vr/
 │   ├── bench-fps.js          ← FPS stability (60s Playwright session, P10 metric)
 │   ├── bench-memory.js       ← Memory leak detection (10-cycle open/close, <20 MB)
 │   └── test-wasm.mjs         ← WASM export verification (40-test suite)
-├── tests/                    ← 358 automated tests (CI runs the unit tests)
+├── tests/                    ← 354 automated tests (CI runs the unit tests)
 │   ├── unit/                 ← 294 Jest tests (layout, voice, LOD, graph processor)
 │   ├── integration/          ← 57 Playwright tests (API, lifecycle, WASM)
-│   └── privacy/              ← 7 Playwright tests (network isolation, audit, transcripts)
+│   └── privacy/              ← 3 Playwright tests (network isolation)
 ├── .github/workflows/        ← CI/CD (push + tag)
 │   ├── ci.yml                ← Validate on every push
 │   └── release.yml           ← Package + release on tag
-├── USER_MANUAL.md            ← 694-line user manual
+├── USER_MANUAL.md            ← 609-line user manual
 └── README.md                 ← You are here
 ```
 
@@ -271,7 +241,7 @@ npm run test:int:debug         # Integration tests with PWDEBUG inspector
 The test suite includes:
 - **294 unit tests** — Layout algorithm, voice parser, LOD tiers, graph processing
 - **57 integration tests** — Graphify API endpoints, plugin lifecycle, WASM loading
-- **7 privacy validation tests** — Network isolation, audit log content, voice transcript protection
+- **3 privacy validation tests** — Network isolation
 
 ### Benchmarks
 

@@ -53,10 +53,10 @@ The `rewrite-jsx-paths` plugin SHALL change `.jsx` followed by `"`, `'`, a backt
 - **THEN** it prints `clean: removed 0 of 1 target(s)` and exits 0
 
 ### Requirement: Unit tests
-`npm run test:unit` SHALL run Jest with ES modules in a Node environment on `tests/unit/**/*.test.js` and `*.test.mjs`. `npm run test:unit:coverage` SHALL measure `backend/**` and fail below 17% branches, 18% functions, 11% lines or 12% statements. A unit test SHALL import the module it checks and MUST NOT redeclare a function or constant of a module under `frontend/` or `backend/`.
+`npm run test:unit` SHALL run Jest with ES modules in a Node environment on `tests/unit/**/*.test.js` and `*.test.mjs`. `npm run test:unit:coverage` SHALL measure `backend/**` and fail below 90% branches, or 95% functions, lines or statements. A unit test SHALL import the module it checks and MUST NOT redeclare a function or constant of a module under `frontend/` or `backend/`.
 
 #### Scenario: Coverage gate
-- **WHEN** backend line coverage falls to 10%
+- **WHEN** backend line coverage falls to 90%
 - **THEN** `npm run test:unit:coverage` fails
 
 #### Scenario: Copied logic
@@ -68,7 +68,7 @@ The `rewrite-jsx-paths` plugin SHALL change `.jsx` followed by `"`, `'`, a backt
 
 #### Scenario: Privacy suite
 - **WHEN** `npm run test:int` runs
-- **THEN** the network isolation, audit log and voice transcript tests in `tests/privacy/` run too
+- **THEN** the network isolation tests in `tests/privacy/` run too
 
 ### Requirement: Benchmarks
 `npm run bench:layout` SHALL time the JavaScript force layout for 100 to 5000 nodes. `bench:fps` SHALL measure frame rate with 3000 nodes in headless Chromium and `bench:memory` SHALL check heap growth over 10 open and close cycles. Each `:json` variant SHALL pass `--json`; `bench:all` SHALL run all three.
@@ -107,14 +107,14 @@ The `rewrite-jsx-paths` plugin SHALL change `.jsx` followed by `"`, `'`, a backt
 - **THEN** the unit test fails
 
 ### Requirement: Build entries
-The entries SHALL be `main.js`, `frontend/UIPanel.jsx`, `frontend/VRViewer.js`, `frontend/VRController.js`, `frontend/voiceCommands.js`, `frontend/InfoPanel.jsx`, `frontend/SettingsPanel.jsx` and the backend modules `graphProcessor`, `layoutStore`, `agentClient`, `agentContextProvider`, `viewStore`, `vscodeClient`, `auditLogger` and `perfLogger`. `frontend/layoutWorker.js` and `frontend/bindLayoutEngine.js` SHALL ship as source.
+The entries SHALL be `main.js`, `frontend/UIPanel.jsx`, `frontend/VRViewer.js`, `frontend/VRController.js`, `frontend/voiceCommands.js`, `frontend/InfoPanel.jsx`, `frontend/SettingsPanel.jsx` and `backend/graphProcessor.js`. `frontend/layoutWorker.js` and `frontend/bindLayoutEngine.js` SHALL ship as source.
 
 #### Scenario: Every module reached
 - **WHEN** a module under `frontend/` or `backend/` is neither reached from a build entry nor shipped as source
 - **THEN** a unit test fails naming it
 
 ### Requirement: Documented counts
-A unit test SHALL fail when a count stated in `README.md` or `USER_MANUAL.md` differs from the repository. The counts are unit, integration, privacy and total tests, the WASM suite size, SIMD intrinsic calls, voice command patterns, audit actions and manual lines.
+A unit test SHALL fail when a count stated in `README.md` or `USER_MANUAL.md` differs from the repository. The counts are unit, integration, privacy and total tests, the WASM suite size, SIMD intrinsic calls, voice command patterns and manual lines.
 
 #### Scenario: Stale README count
 - **WHEN** the README states a unit test count the suite does not have
