@@ -106,3 +106,33 @@ describe('language filters', () => {
     expect(visible).toEqual(shown);
   });
 });
+
+test('selecting another node gives the first one its own colour back', () => {
+  const v = sceneViewer([{ id: 'a.js', language: 'js' }, { id: 'b.js', language: 'js' }]);
+  const own = colourAt(v.nodesMesh, 0);
+  v.selectNodeById('a.js');
+  expect(colourAt(v.nodesMesh, 0)).toBe(0x22d3ee);
+  v.selectNodeById('b.js');
+  expect(colourAt(v.nodesMesh, 0)).toBe(own);
+  v.clearSelection();
+  expect(colourAt(v.nodesMesh, 1)).toBe(own);
+});
+
+test('a node a filter hid stays hidden when the camera moves', () => {
+  const v = sceneViewer([{ id: 'src/tests/a_test.js', size: 10 }, { id: 'src/b.js', size: 10 }]);
+  v.setFilter('tests', true);
+  for (const z of [200, 3]) {
+    v.camera.position.set(0, 0, z);
+    for (let i = 0; i < 15; i++) { v._updateLOD(); v._processLODTransitions(); }
+    expect(scaleAt(v.nodesMesh, 0)).toBe(0);
+  }
+  expect(scaleAt(v.nodesMesh, 1)).toBeGreaterThan(0);
+  v.setFilter('tests', false);
+  expect(scaleAt(v.nodesMesh, 0)).toBeGreaterThan(0);
+});
+
+test("the 'recent' filter hides nothing while change counts are unknown", () => {
+  const v = sceneViewer([{ id: 'a.js', size: 10 }]);
+  v.setFilter('recent', true);
+  expect(scaleAt(v.nodesMesh, 0)).toBeGreaterThan(0);
+});

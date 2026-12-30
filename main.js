@@ -111,8 +111,6 @@ module.exports = {
   /**
    * Called when YodaMan is shutting down.
    * Use for: emergency cleanup (brief budget, ~100 ms).
-   * IndexedDB writes are async — layout data persists across restarts
-   * via the cache, so we don't block shutdown here.
    *
    * @param {object} api — YodaMan plugin API handle
    * @returns {void}

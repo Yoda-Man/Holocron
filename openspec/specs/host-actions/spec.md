@@ -1,7 +1,7 @@
 # Host Actions Specification
 
 ## Purpose
-Host actions are the things a user can do with a selected node through YodaMan's local API: ask the agent, save and restore a view, open the file in VS Code, and record each action in the audit log. They live in `frontend/InfoPanel.jsx` and in `backend/agentClient.js`, `backend/viewStore.js`, `backend/vscodeClient.js` and `backend/auditLogger.js`. All calls go to relative `/api/...` paths on the local host.
+Host actions are the buttons `frontend/InfoPanel.jsx` offers for a selected node. The panel shows the node's facts and calls the host's callbacks; the plugin itself does not run the actions. All requests go to YodaMan on the local host.
 
 ## Requirements
 
@@ -23,63 +23,8 @@ Host actions are the things a user can do with a selected node through YodaMan's
 - **WHEN** the time is 3 days before now
 - **THEN** the result is `3d ago`
 
-### Requirement: Ask agent
-`askAgent(node, workspacePath, api, onLoading)` SHALL POST `{ path, node }` to `/api/graphify/explain` (10 s timeout), build a prompt naming the file, its size and incoming dependencies, POST `{ task, projectId }` to `/api/agent/task` (15 s timeout), open the `chat` panel with the task id and audit `vr_ask_agent`. It SHALL return `{ taskId }`.
-
-#### Scenario: Request already running
-- **WHEN** `askAgent` is called while another request is active
-- **THEN** it returns null without a request
-
-#### Scenario: Timeout
-- **WHEN** either request times out
-- **THEN** it logs `Agent request timed out. Please try again.`, clears loading and returns null
-
-#### Scenario: No task id
-- **WHEN** the task response has neither `taskId` nor `id`
-- **THEN** it fails with `Agent task response missing taskId` and returns null
-
-### Requirement: Save view
-`saveView(camera, selectedNodeId, workspacePath)` SHALL POST a task titled `[VR View] <workspace folder> at <time>` to `/api/agent/task` with `metadata.vrViewState` holding the camera position and quaternion, the selected node, the workspace and a timestamp. On success it SHALL toast `View saved as task <first 8 characters>` and audit `vr_save_view`.
-
-#### Scenario: No camera
-- **WHEN** the camera lacks a position or quaternion
-- **THEN** it toasts `Could not save view: camera not available` and returns null
-
-### Requirement: Recent and restored views
-`loadRecentViews` SHALL GET `/api/agent/tasks`, keep tasks whose title starts with `[VR View]` and that carry a camera position, sort them newest first and cache them for 30 seconds. `restoreView` SHALL apply the saved camera through `viewer.restoreCamera`.
-
-#### Scenario: Incomplete view
-- **WHEN** a saved view lacks a camera quaternion
-- **THEN** `restoreView` toasts `Cannot restore: camera state is incomplete` and changes nothing
-
-#### Scenario: Tasks request fails
-- **WHEN** `/api/agent/tasks` fails
-- **THEN** `loadRecentViews` returns an empty list
-
-### Requirement: Open in VS Code
-`openInVSCode(node)` SHALL turn backslashes in the node path into slashes, GET `/api/desktop/diagnostics` (5 s timeout) and stop with a warning when `vsCodeAvailable` is false. Otherwise it SHALL POST `{ path }` to `/api/desktop/open-file` (5 s timeout), audit `vr_open_file` and toast `Opened in VS Code: <file name>`.
-
-#### Scenario: VS Code missing
-- **WHEN** diagnostics report VS Code not found in PATH
-- **THEN** the toast reads `VS Code not found in PATH. Install VS Code or add it to your PATH.`
-
-#### Scenario: Shortcut
-- **WHEN** Ctrl+O or Cmd+O is pressed with no node selected
-- **THEN** the toast reads `Select a node first (Ctrl+O)`
-
-### Requirement: Audit log
-`auditLog(userAction, data)` SHALL POST `{ userAction, plugin: 'graphify-vr-explorer', timestamp, ...data }` to `/api/audit` without waiting and SHALL ignore failures. Helpers SHALL log `vr_explorer_open`, `vr_explorer_close` (with session duration), `vr_mode_enter`, `vr_node_select`, `vr_voice_command`, `vr_ask_agent`, `vr_save_view` and `vr_open_file`.
-
-#### Scenario: Audit endpoint down
-- **WHEN** the audit request fails
-- **THEN** no error reaches the caller
-
-#### Scenario: Voice command logged
-- **WHEN** `logVoiceCommand('hideTests')` runs
-- **THEN** only the command name is sent, never the spoken transcript
-
 ### Requirement: Local only
-Every request in these modules and in `frontend/VRViewer.js` MUST go to a relative `/api/...` path or the viewer's `apiBaseUrl`. No module SHALL call a cloud service or send telemetry.
+Every request in `frontend/`, `backend/` and `main.js` MUST go to a relative `/api/...` path or the viewer's `apiBaseUrl`. No module SHALL call a cloud service or send telemetry.
 
 #### Scenario: Release privacy scan
 - **WHEN** the release workflow finds a `fetch(` to a URL that is not `/api/`, `http://localhost` or `file://` in `frontend/`, `backend/` or `main.js`

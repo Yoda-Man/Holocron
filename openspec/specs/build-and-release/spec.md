@@ -17,11 +17,15 @@ Build and release turns the source into the plugin YodaMan loads and the zip use
 - **THEN** `__DEV__` is defined as `false`, and otherwise `true`
 
 ### Requirement: Static copies
-The build SHALL copy `plugin.json` to `dist/plugin.json` unchanged, and SHALL copy the whole `assets/` folder to `dist/assets/`, keeping `screenshots/` and `shaders/` (`node.frag`, `node.vert`).
+The build SHALL copy `plugin.json` to `dist/plugin.json` unchanged, and SHALL copy `assets/icon.svg` and `assets/shaders/` (`node.frag`, `node.vert`) to `dist/assets/`. The screenshots MUST NOT be copied: the zip already holds them for the README.
 
 #### Scenario: Shaders shipped
 - **WHEN** the build runs
 - **THEN** `dist/assets/shaders/node.frag` and `dist/assets/shaders/node.vert` exist
+
+#### Scenario: Screenshots shipped once
+- **WHEN** the build runs
+- **THEN** `dist/assets/screenshots` does not exist
 
 ### Requirement: No source-only references
 The `rewrite-jsx-paths` plugin SHALL change `.jsx` followed by `"`, `'`, a backtick or `#` to `.js` in every emitted chunk. `scripts/package-release.sh` MUST then fail with `dist/ still references .jsx files:` and exit 1 when any `dist/*.js` file still has such a reference.
@@ -31,7 +35,11 @@ The `rewrite-jsx-paths` plugin SHALL change `.jsx` followed by `"`, `'`, a backt
 - **THEN** `dist/main.js` registers `./frontend/UIPanel.js`
 
 ### Requirement: Release zip
-`npm run build` SHALL run `vite build` and then `scripts/package-release.sh`, which zips `dist`, `plugin.json`, `assets`, `frontend`, `backend`, `README.md` and `USER_MANUAL.md`, without `.DS_Store` files, into `holocron-vr-<version>.zip` at the repository root, replacing any old zip.
+`npm run build` SHALL run `vite build` and then `scripts/package-release.sh`, which zips `dist`, `main.js`, `plugin.json`, `assets`, `frontend`, `backend`, `README.md` and `USER_MANUAL.md`, without `.DS_Store` files, into `holocron-vr-<version>.zip` at the repository root, replacing any old zip.
+
+#### Scenario: Entry included
+- **WHEN** the zip is unpacked
+- **THEN** the file `plugin.json` names as `entry` is at its root
 
 #### Scenario: Core checkout beside it
 - **WHEN** `../core/website` exists
@@ -49,10 +57,10 @@ The `rewrite-jsx-paths` plugin SHALL change `.jsx` followed by `"`, `'`, a backt
 - **THEN** it prints `clean: removed 0 of 1 target(s)` and exits 0
 
 ### Requirement: Unit tests
-`npm run test:unit` SHALL run Jest with ES modules in a Node environment on `tests/unit/**/*.test.js` and `*.test.mjs`. `npm run test:unit:coverage` SHALL measure `backend/**` and fail below 17% branches, 18% functions, 11% lines or 12% statements. A unit test SHALL import the module it checks and MUST NOT redeclare a function or constant of a module under `frontend/` or `backend/`.
+`npm run test:unit` SHALL run Jest with ES modules in a Node environment on `tests/unit/**/*.test.js` and `*.test.mjs`. `npm run test:unit:coverage` SHALL measure `backend/**` and fail below 90% branches, or 95% functions, lines or statements. A unit test SHALL import the module it checks and MUST NOT redeclare a function or constant of a module under `frontend/` or `backend/`.
 
 #### Scenario: Coverage gate
-- **WHEN** backend line coverage falls to 10%
+- **WHEN** backend line coverage falls to 90%
 - **THEN** `npm run test:unit:coverage` fails
 
 #### Scenario: Copied logic
@@ -64,7 +72,7 @@ The `rewrite-jsx-paths` plugin SHALL change `.jsx` followed by `"`, `'`, a backt
 
 #### Scenario: Privacy suite
 - **WHEN** `npm run test:int` runs
-- **THEN** the network isolation, audit log and voice transcript tests in `tests/privacy/` run too
+- **THEN** the network isolation tests in `tests/privacy/` run too
 
 ### Requirement: Benchmarks
 `npm run bench:layout` SHALL time the JavaScript force layout for 100 to 5000 nodes. `bench:fps` SHALL measure frame rate with 3000 nodes in headless Chromium and `bench:memory` SHALL check heap growth over 10 open and close cycles. Each `:json` variant SHALL pass `--json`; `bench:all` SHALL run all three.
@@ -78,7 +86,7 @@ The `rewrite-jsx-paths` plugin SHALL change `.jsx` followed by `"`, `'`, a backt
 
 #### Scenario: Other platforms
 - **WHEN** CI runs
-- **THEN** `test-macos` and `test-windows` run `npm run test:unit`, and `benchmark` runs `bench:layout:json` after `validate`
+- **THEN** `test-macos` and `test-windows` download the engine `validate` built and run `npm run test:unit`, and `benchmark` runs `bench:layout:json` after `validate`
 
 #### Scenario: Audit is advisory
 - **WHEN** `npm audit --audit-level=moderate` finds issues
@@ -102,16 +110,34 @@ The `rewrite-jsx-paths` plugin SHALL change `.jsx` followed by `"`, `'`, a backt
 - **WHEN** `ci.yml` stops running `npm run test:wasm`
 - **THEN** the unit test fails
 
+#### Scenario: Job without the engine
+- **WHEN** a job runs the unit tests without building or downloading the engine first
+- **THEN** the unit test fails
+
 ### Requirement: Build entries
-The entries SHALL be `main.js`, `frontend/UIPanel.jsx`, `frontend/VRViewer.js`, `frontend/VRController.js`, `frontend/voiceCommands.js`, `frontend/InfoPanel.jsx`, `frontend/SettingsPanel.jsx` and the backend modules `graphProcessor`, `layoutStore`, `agentClient`, `agentContextProvider`, `viewStore`, `vscodeClient`, `auditLogger` and `perfLogger`. `frontend/layoutWorker.js` and `frontend/bindLayoutEngine.js` SHALL ship as source.
+The entries SHALL be `main.js`, `frontend/UIPanel.jsx`, `frontend/VRViewer.js`, `frontend/VRController.js`, `frontend/voiceCommands.js`, `frontend/InfoPanel.jsx`, `frontend/SettingsPanel.jsx` and `backend/graphProcessor.js`. `frontend/layoutWorker.js` and `frontend/bindLayoutEngine.js` SHALL ship as source.
 
 #### Scenario: Every module reached
 - **WHEN** a module under `frontend/` or `backend/` is neither reached from a build entry nor shipped as source
 - **THEN** a unit test fails naming it
 
 ### Requirement: Documented counts
-A unit test SHALL fail when a count stated in `README.md` or `USER_MANUAL.md` differs from the repository. The counts are unit, integration, privacy and total tests, the WASM suite size, SIMD intrinsic calls, voice command patterns, audit actions and manual lines.
+A unit test SHALL fail when a count stated in `README.md` or `USER_MANUAL.md` differs from the repository. The counts are unit, integration, privacy and total tests, the WASM suite size, SIMD intrinsic calls and voice command patterns.
 
 #### Scenario: Stale README count
 - **WHEN** the README states a unit test count the suite does not have
 - **THEN** the count guard fails naming the label and both numbers
+
+### Requirement: No unused runtime package
+Every package in `dependencies` SHALL be imported by a file in `frontend/`, `backend/` or `main.js`.
+
+#### Scenario: Unused package
+- **WHEN** a package is added to `dependencies` that no shipped file imports
+- **THEN** `npm run test:unit` fails
+
+### Requirement: Documents describe what users see
+`README.md` and `USER_MANUAL.md` SHALL describe the Holocron screen YodaMan opens, using real screenshots of it, and SHALL say that Holocron comes with YodaMan and that the viewer in `frontend/` is a separate one YodaMan does not open. A unit test SHALL fail when a relative link, section link or picture in either file does not resolve.
+
+#### Scenario: Broken section link
+- **WHEN** the manual links to a section that does not exist
+- **THEN** `npm run test:unit` fails naming the link

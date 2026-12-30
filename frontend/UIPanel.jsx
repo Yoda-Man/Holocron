@@ -37,23 +37,22 @@ function UIPanel({ api, openModal }) {
     setStatusMessage(null);
 
     // Check if Graphify is available (required for constellation data)
-    let graphifyAvailable = false;
+    let graphNote = null;
     try {
       if (api?.graphify?.status) {
         const gStatus = await api.graphify.status();
-        graphifyAvailable = gStatus?.ok === true;
-        if (!graphifyAvailable) {
-          setStatusMessage({
+        if (gStatus?.ok !== true) {
+          graphNote = {
             type: 'info',
             text: 'Graphify data not available — the VR constellation will be empty. Run Sync Repository to build the knowledge graph.',
-          });
+          };
         }
       }
     } catch (_) {
-      setStatusMessage({
+      graphNote = {
         type: 'info',
         text: 'Could not check Graphify status — the VR constellation may be empty.',
-      });
+      };
     }
 
     try {
@@ -71,7 +70,7 @@ function UIPanel({ api, openModal }) {
         },
       });
 
-      setStatusMessage({ type: 'success', text: 'VR Explorer launched successfully.' });
+      setStatusMessage(graphNote || { type: 'success', text: 'VR Explorer launched successfully.' });
     } catch (err) {
       const errorText = err?.message || String(err);
       setStatusMessage({

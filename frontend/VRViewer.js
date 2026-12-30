@@ -420,7 +420,7 @@ class VRViewer {
         color: null,
         scale: locToScale(node.size ?? 0),
         language: lang,
-        changeFrequency: node.changeFrequency ?? 0,
+        changeFrequency: node.changeFrequency ?? null, // null: not known, which 'recent' never hides
         isTest: /\/test(s)?\//.test(path) || /_test\./.test(path) || /\/spec\//.test(path) || /\.spec\./.test(path),
         // Widened to the shared ignore list so the toggle also covers third_party,
         // build output and language caches — not just node_modules and vendor.
@@ -838,7 +838,7 @@ class VRViewer {
 
   /** Apply LOD visual change (throttled to every 3 frames). */
   _applyLODVisual(index, tier) {
-    if (!this.nodesMesh) return;
+    if (!this.nodesMesh || this._instanceVisible?.[index] === false) return; // a filter hid it
     this.nodesMesh.getMatrixAt(index, _mat4);
     const pos = _pos.setFromMatrixPosition(_mat4);
     const baseScale = this.lodData[index]?.scale ?? SCALE_MIN;
@@ -890,6 +890,7 @@ class VRViewer {
     if (this._lodTransitions.length === 0) return;
     const remaining = [];
     for (const t of this._lodTransitions) {
+      if (this._instanceVisible?.[t.index] === false) continue;
       t.frame++;
       const progress = t.frame / t.maxFrames;
       const eased = progress; // linear interpolation
@@ -1049,8 +1050,6 @@ class VRViewer {
   /** Minimum changeFrequency for 'recent' filter. */
   _recentThreshold = 3;
 
-  /** Previously selected node ID (for restore on deselect). */
-  _prevSelectedNodeId = null;
 
   /** Generic event listeners. */
   _viewerListeners = {};
@@ -1138,9 +1137,8 @@ class VRViewer {
    */
   clearSelection() {
     if (this._selectedNodeId === null) return;
-    this._restoreNodeColor(this._prevSelectedNodeId);
+    this._restoreNodeColor(this._selectedNodeId);
     this._selectedNodeId = null;
-    this._prevSelectedNodeId = null;
     this._emitSelect(null, -1);
   }
 
@@ -1150,10 +1148,7 @@ class VRViewer {
    */
   _setSelection(nodeId, instanceIdx) {
     // Restore previous node colour
-    if (this._selectedNodeId !== null && this._prevSelectedNodeId !== null) {
-      this._restoreNodeColor(this._prevSelectedNodeId);
-    }
-    this._prevSelectedNodeId = this._selectedNodeId;
+    if (this._selectedNodeId !== null) this._restoreNodeColor(this._selectedNodeId);
     this._selectedNodeId = nodeId;
 
     // Highlight new node
@@ -1354,7 +1349,7 @@ class VRViewer {
 
     for (let i = 0; i < this._instanceVisible.length; i++) {
       const visible = this._instanceVisible[i];
-      const s = this.nodeData?.[i]?.scale ?? 0.3;
+      const s = (this.nodeData?.[i]?.scale ?? 0.3) * (this.lodData?.[i] ? this._lodScaleFactor(this.lodData[i].tier) : 1);
       this._setInstanceShown(this.nodesMesh, i, visible, s);
       const gi = this._glowIndex(i);
       if (this.glowMesh && gi >= 0) this._setInstanceShown(this.glowMesh, gi, visible, s * GLOW_SCALE_MULT);
@@ -1650,7 +1645,7 @@ class VRViewer {
     try {
       const res = await fetch(this._apiUrl('/api/git/heatmap', { path: this._workspacePath() }));
       if (!res.ok) return false;
-      heatmap = await res.json();
+      heatmap = (await res.json())?.files; // YodaMan answers { files }
     } catch (_err) {
       // Not a repository, or git unavailable. Unknown stays unknown.
       return false;
@@ -1690,7 +1685,7 @@ class VRViewer {
     if (!this.nodeIdMap || !this.nodeData) return false;
     const res = await fetch(this._apiUrl('/api/git/heatmap', { path: this._workspacePath() }));
     if (!res.ok) throw new Error('Failed to fetch Git heatmap: ' + res.status);
-    const heatmap = await res.json();
+    const heatmap = (await res.json())?.files;
 
     for (const entry of Array.isArray(heatmap) ? heatmap : []) {
       const idx = this._findNodeIndexByPath(entry.filePath || entry.path);
@@ -1952,8 +1947,8 @@ class VRViewer {
 
     const res = await fetch(this._apiUrl('/api/git/history', { path: workspace }));
     if (!res.ok) throw new Error('Failed to fetch Git history: ' + res.status);
-    const commits = await res.json();
-    const normalised = Array.isArray(commits) ? commits : [];
+    const history = await res.json();
+    const normalised = Array.isArray(history?.commits) ? history.commits : []; // YodaMan answers { commits }
     VRViewer._gitHistoryCache.set(key, normalised);
     return normalised;
   }

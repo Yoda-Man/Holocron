@@ -42,7 +42,7 @@ When polled, the right thumbstick's horizontal axis beyond a 0.15 dead zone SHAL
 - **THEN** no `orbit` event is emitted
 
 ### Requirement: Voice recognition
-`VoiceCommands.init()` SHALL create a `SpeechRecognition` (or `webkitSpeechRecognition`) for `en-US` with one result per utterance, and return false when `enabled` is false. It SHALL restart listening after results, `no-speech` and `end` while enabled, and SHALL stop on `aborted` or `not-allowed`, passing the error to `onError`.
+`VoiceCommands.init()` SHALL create a `SpeechRecognition` (or `webkitSpeechRecognition`) for `en-US` with one result per utterance, and return false when `enabled` is false. It SHALL restart listening after results, `no-speech` and `end` while enabled, and SHALL turn itself off on `aborted` or `not-allowed`, passing the error to `onError`. While off, nothing SHALL start listening.
 
 #### Scenario: No speech API
 - **WHEN** the browser has no speech recognition

@@ -18,7 +18,7 @@
  * @see 06-Performance-Spec.md §1 — Frame rate targets
  */
 
-import { chromium } from 'playwright';
+import { chromium } from '@playwright/test';
 import { fileURLToPath } from 'url';
 import path from 'path';
 

@@ -148,8 +148,10 @@ async function main() {
   const useJson = process.argv.includes('--json');
   const results = [];
 
-  console.log('\nHolocron VR — Layout Benchmark Suite');
-  console.log('═══════════════════════════════════════\n');
+  if (!useJson) {
+    console.log('\nHolocron VR — Layout Benchmark Suite');
+    console.log('═══════════════════════════════════════\n');
+  }
 
   for (const scenario of SCENARIOS) {
     if (!useJson) {

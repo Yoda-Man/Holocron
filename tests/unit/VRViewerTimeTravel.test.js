@@ -80,7 +80,7 @@ describe('VRViewer Git time travel', () => {
       { hash: 'aaa111', date: '2026-06-01T00:00:00Z', message: 'first', filesChanged: ['src/a.dart'] },
       { hash: 'bbb222', date: '2026-06-02T00:00:00Z', message: 'second', filesChanged: ['src/b.dart'] },
     ];
-    global.fetch = jest.fn(async () => ({ ok: true, json: async () => commits }));
+    global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ commits }) }));
 
     const viewer = new VRViewer(container, { workspacePath: '/workspace/app' });
     await viewer.enableTimeTravelMode();

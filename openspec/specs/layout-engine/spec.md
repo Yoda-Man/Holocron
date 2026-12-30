@@ -1,7 +1,7 @@
 # Layout Engine Specification
 
 ## Purpose
-The layout engine computes a 3D position for every node. It is C++ in `wasm-src/layout_engine.cpp`, compiled to WebAssembly as `frontend/layout_engine.mjs` and `frontend/layout_engine.wasm`, bound by `frontend/bindLayoutEngine.js` and driven from the Web Worker `frontend/layoutWorker.js`, which falls back to a JavaScript simulation. `backend/layoutStore.js` caches results in IndexedDB. YodaMan core vendors the engine files.
+The layout engine computes a 3D position for every node. It is C++ in `wasm-src/layout_engine.cpp`, compiled to WebAssembly as `frontend/layout_engine.mjs` and `frontend/layout_engine.wasm`, bound by `frontend/bindLayoutEngine.js` and driven from the Web Worker `frontend/layoutWorker.js`, which falls back to a JavaScript simulation. YodaMan core vendors the engine files.
 
 ## Requirements
 
@@ -57,7 +57,7 @@ Each iteration SHALL apply repulsion `K_rep / dist²` between node pairs in the 
 - **THEN** it calls the matching `set_*` function before `init_graph`
 
 ### Requirement: Worker protocol
-`layoutWorker.js` SHALL post `{ type: 'ready' }` on start and again with `wasmAvailable` once loading ends. A `layout` message SHALL post `progress` and then `result` with a transferred `positions` Float32Array, `nodeCount`, `layoutTimeMs` and `engine` (`wasm` or `js`). `abort` SHALL drop the pending result and free engine memory.
+`layoutWorker.js` SHALL post `{ type: 'ready' }` on start and again with `wasmAvailable` once loading ends. A `layout` message SHALL post `progress` and then `result` with a transferred `positions` Float32Array, `nodeCount`, `layoutTimeMs` and `engine` (`wasm` or `js`).
 
 #### Scenario: Empty graph
 - **WHEN** a `layout` message has no nodes
@@ -79,7 +79,7 @@ The worker SHALL use `runJsLayout`, the same algorithm in JavaScript seeded with
 - **THEN** the worker posts an `error` starting `Both WASM and JS layout failed:`
 
 ### Requirement: Refinement
-A `refine` message SHALL call `update_positions(maxIterations)`, 50 by default, and post `partial` positions with the returned energy. With no engine or no graph loaded it SHALL post the error `Refinement not available in JS fallback mode`. A finished layout SHALL keep its engine memory until the next layout or an abort, so refinement has positions to move.
+A `refine` message SHALL call `update_positions(maxIterations)`, 50 by default, and post `partial` positions with the returned energy. With no engine or no graph loaded it SHALL post the error `Refinement not available in JS fallback mode`. A finished layout SHALL keep its engine memory until the next layout, so refinement has positions to move.
 
 #### Scenario: JS mode refinement
 - **WHEN** a `refine` message arrives and the engine did not load
@@ -88,17 +88,6 @@ A `refine` message SHALL call `update_positions(maxIterations)`, 50 by default, 
 #### Scenario: Refine after layout
 - **WHEN** a `refine` message follows a WASM layout of three nodes
 - **THEN** the worker posts `partial` with nine position values
-
-### Requirement: Layout cache
-`layoutStore.js` SHALL store layouts in IndexedDB database `constellation-vr-layout-cache`, store `layouts`, keyed `<workspacePath>|<graphHash>`, keeping at most 10 entries per workspace by least recent use. Every method MUST resolve to `false` or `null` instead of throwing when IndexedDB is unavailable.
-
-#### Scenario: Corrupt entry
-- **WHEN** `load` finds positions that are not a Float32Array or whose length is not `nodeCount * 3`
-- **THEN** the entry is removed and `load` returns null
-
-#### Scenario: No IndexedDB
-- **WHEN** `indexedDB` is undefined
-- **THEN** `save` returns false and `load` returns null
 
 ### Requirement: Engine verification
 `npm run test:wasm` SHALL load the built module from `frontend/layout_engine.mjs` or the debug build through `bindLayoutEngine`, check all fourteen exports, run init, populate, compute, refine and free, and check that positions are finite, including a fully unclustered graph. It MUST exit 1 when the module is missing.

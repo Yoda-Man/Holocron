@@ -2,7 +2,7 @@
  * SettingsPanel.jsx — VR Explorer Slide-In Drawer (03-UI-Spec.md §3.6)
  *
  * Slide-in drawer from the right edge with LOD thresholds, max nodes,
- * voice toggle, comfort mode, theme selector, and node filters.
+ * voice toggle, theme selector, and node filters.
  *
  * Settings are persisted via YodaMan's config API (05-YodaMan-Integration.md §9):
  *   On mount:  api.config.get('graphify-vr-explorer.<key>') ?? default
@@ -24,7 +24,6 @@ const DEFAULTS = {
   lodFar: 30,
   maxNodes: 3000,
   voiceEnabled: true,
-  comfortMode: true,
   theme: 'auto',
 };
 
@@ -357,7 +356,7 @@ function SettingsPanel({
                 </div>
               </div>
 
-              {/* ═══ Voice / Comfort Toggles ════════════════════ */}
+              {/* ═══ Voice Toggle ════════════════════ */}
               <div style={style.section}>
                 <div style={style.sectionTitle}>Preferences</div>
 
@@ -365,12 +364,6 @@ function SettingsPanel({
                   <input type="checkbox" style={style.checkbox}
                     checked={values.voiceEnabled} onChange={set('voiceEnabled')} />
                   <span style={style.label}>Voice commands</span>
-                </label>
-
-                <label style={{ ...style.row, border: 'none' }}>
-                  <input type="checkbox" style={style.checkbox}
-                    checked={values.comfortMode} onChange={set('comfortMode')} />
-                  <span style={style.label}>VR comfort mode</span>
                 </label>
               </div>
 

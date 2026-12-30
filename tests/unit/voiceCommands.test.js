@@ -7,6 +7,7 @@
  *
  * @see 03-UI-Spec.md §9   — Command grammar
  */
+import { jest } from '@jest/globals';
 import VoiceCommands from '../../frontend/voiceCommands.js';
 
 const voice = new VoiceCommands({ enabled: false });
@@ -221,4 +222,21 @@ describe('Voice Command Parser (§9)', () => {
     const result = parse('so where is the main file');
     expect(result).toEqual({ action: 'flyToNode', param: 'the main file' });
   });
+});
+
+test('voice stays off after the microphone is refused, and a shortcut does not reopen it', () => {
+  const v = new VoiceCommands({ enabled: true, onToast: () => {} });
+  const recognition = { starts: 0, start() { this.starts++; }, stop() {} };
+  v._recognition = recognition;
+  v._initialised = true;
+  v._attachRecognitionHandlers();
+  v.start();
+  jest.useFakeTimers();
+  try {
+    recognition.onerror({ error: 'not-allowed' });
+    recognition.onend();
+    v.executeCommand({ action: 'help' }, 1, 'help');
+    jest.runAllTimers();
+  } finally { jest.useRealTimers(); }
+  expect(recognition.starts).toBe(1);
 });

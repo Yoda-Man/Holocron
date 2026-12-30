@@ -70,18 +70,10 @@ export default defineConfig({
           dest: '.',
         },
         {
-          // `src: 'assets/*'` with `dest: 'assets'` worked under
-          // vite-plugin-static-copy v1 and broke silently on v4: the glob
-          // stopped descending, so screenshots/ and shaders/ were not copied
-          // at all, and the two top-level files landed in dist/assets/assets/.
-          //
-          // The build still exited 0. A plugin shipped without node.frag and
-          // node.vert is a renderer with no shaders — exactly the breakage a
-          // green build hides.
-          //
-          // Copying the directory itself, rather than globbing its contents,
-          // produces dist/assets/... on both versions.
-          src: 'assets',
+          // Whole paths, not globs: under v4 a glob stopped descending, and a
+          // plugin once shipped without its shaders from a green build.
+          // Screenshots stay out: the zip already has them for the README.
+          src: ['assets/icon.svg', 'assets/shaders'],
           dest: '.',
         },
       ],
@@ -113,7 +105,7 @@ export default defineConfig({
       //   frontend/UIPanel  — React card component (JSX)
       //   frontend/VRViewer — Three.js scene manager, the modal component
       //   the rest — the modules a host wires to a VRViewer (VR, voice,
-      //   info and settings panels, backend clients). Built so the .jsx
+      //   info and settings panels, graph processor). Built so the .jsx
       //   panels ship as loadable .js.
       // frontend/layoutWorker.js and bindLayoutEngine.js ship as source:
       // the worker loads ./layout_engine.mjs from beside itself.
@@ -122,9 +114,7 @@ export default defineConfig({
         'main.js',
         'frontend/UIPanel.jsx', 'frontend/VRViewer.js', 'frontend/VRController.js',
         'frontend/voiceCommands.js', 'frontend/InfoPanel.jsx', 'frontend/SettingsPanel.jsx',
-        'backend/graphProcessor.js', 'backend/layoutStore.js', 'backend/agentClient.js',
-        'backend/agentContextProvider.js', 'backend/viewStore.js', 'backend/vscodeClient.js',
-        'backend/auditLogger.js', 'backend/perfLogger.js',
+        'backend/graphProcessor.js',
       ].map((file) => [file.replace(/\.jsx?$/, ''), path.resolve(__dirname, file)])),
 
       // Mark host-provided dependencies as external — YodaMan supplies
@@ -182,12 +172,6 @@ export default defineConfig({
     // Sourcemaps aid debugging when YodaMan reports plugin errors with
     // line numbers. Inline sources keep the dist/ self-contained.
     sourcemap: true,
-  },
-
-  // ─── Global Definitions ─────────────────────────────────────────────
-  // __DEV__ = true in development; false in production (strips perf logs)
-  define: {
-    __DEV__: process.env.NODE_ENV !== 'production' ? 'true' : 'false',
   },
 
   // ─── Dependency Resolution ───────────────────────────────────────────

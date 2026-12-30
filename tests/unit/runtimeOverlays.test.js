@@ -71,10 +71,10 @@ describe('real change frequency replaces the fabricated value', () => {
 
     it('fills counts in from the git heatmap', async () => {
         const v = viewer({ nodes: NODES });
-        const applied = await withFetch(v, 'loadChangeFrequency', ok([
+        const applied = await withFetch(v, 'loadChangeFrequency', ok({ files: [
             { filePath: 'src/app.js', changeCount: 12 },
             { filePath: 'src/util.js', changeCount: 2 }
-        ]));
+        ] }));
 
         expect(applied).toBe(true);
         expect(v.nodeData[0].changeFrequency).toBe(12);
